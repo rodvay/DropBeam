@@ -1,0 +1,16 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="290" height="22" role="img">
+  <linearGradient id="s" x2="0" y2="100%">
+    <stop offset="0" stop-color="#bbb" stop-opacity=".1"/>
+    <stop offset="1" stop-opacity=".1"/>
+  </linearGradient>
+  <clipPath id="r"><rect width="290" height="22" rx="4" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="123" height="22" fill="#1e293b"/>
+    <rect x="123" width="167" height="22" fill="#7c3aed"/>
+    <rect width="290" height="22" fill="url(#s)"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="11.5" font-weight="600">
+    <text x="61" y="15">Cloud / Install</text>
+    <text x="206" y="15">Zero (100% Local LAN)</text>
+  </g>
+</svg>

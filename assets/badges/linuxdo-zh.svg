@@ -1,0 +1,16 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="148" height="22" role="img">
+  <linearGradient id="s" x2="0" y2="100%">
+    <stop offset="0" stop-color="#bbb" stop-opacity=".1"/>
+    <stop offset="1" stop-opacity=".1"/>
+  </linearGradient>
+  <clipPath id="r"><rect width="148" height="22" rx="4" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="72" height="22" fill="#1e293b"/>
+    <rect x="72" width="76" height="22" fill="#0f766e"/>
+    <rect width="148" height="22" fill="url(#s)"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="11.5" font-weight="600">
+    <text x="36" y="15">开源社区</text>
+    <text x="110" y="15">LINUX DO</text>
+  </g>
+</svg>
