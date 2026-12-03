@@ -351,6 +351,19 @@ namespace DropBeam
             {
                 try { l.Stop(); } catch { }
             }
+
+            List<ActiveUploadSession> abandoned;
+            lock (_lock)
+            {
+                abandoned = new List<ActiveUploadSession>(_uploads.Values);
+                _uploads.Clear();
+            }
+            for (int i = 0; i < abandoned.Count; i++)
+            {
+                abandoned[i].Cancelled = true;
+                try { if (File.Exists(abandoned[i].TempPath)) File.Delete(abandoned[i].TempPath); } catch { }
+            }
+
             SystemHelper.SetTransferSleepGuard(false);
             NotifyChanged();
         }
@@ -380,7 +393,7 @@ namespace DropBeam
             }
 
             long totalBytes = 0;
-            int fileCount = 1;
+            int fileCount = isDir ? 0 : 1;
             string displayName = Path.GetFileName(full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
             if (string.IsNullOrEmpty(displayName)) displayName = full;
 
@@ -388,11 +401,6 @@ namespace DropBeam
             {
                 FileInfo fi = new FileInfo(full);
                 totalBytes = fi.Length;
-            }
-            else
-            {
-                fileCount = 0;
-                ComputeDirectoryStatsSafe(full, ref totalBytes, ref fileCount);
             }
 
             SharedItem item = new SharedItem
@@ -413,6 +421,23 @@ namespace DropBeam
                 _shared.Insert(0, item);
             }
             NotifyChanged();
+
+            if (isDir)
+            {
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    long dirBytes = 0;
+                    int dirCount = 0;
+                    ComputeDirectoryStatsSafe(full, ref dirBytes, ref dirCount);
+                    lock (_lock)
+                    {
+                        item.SizeBytes = dirBytes;
+                        item.FileCount = dirCount;
+                    }
+                    NotifyChanged();
+                });
+            }
+
             return item;
         }
 
@@ -572,8 +597,8 @@ namespace DropBeam
 
                 using (NetworkStream ns = client.GetStream())
                 {
-                    // Support persistent HTTP/1.1 keep-alive for ultra-low chunk latency
-                    for (int reqCount = 0; reqCount < 256 && _running; reqCount++)
+                    // Support unlimited persistent HTTP/1.1 keep-alive chunks for multi-100GB transfers
+                    while (_running)
                     {
                         HttpReq req = ReadHttpRequestHeader(ns, clientIp);
                         if (req == null) break;
@@ -798,11 +823,11 @@ namespace DropBeam
                 return ServeSharedItem(ns, req, id);
             }
 
-            // 8. Download All Shared Items as Streaming ZIP: GET /api/download-all.zip
-            if (req.Method == "GET" && req.Path == "/api/download-all.zip")
+            // 8. Download All Shared Items as Streaming ZIP: GET / HEAD /api/download-all.zip
+            if ((req.Method == "GET" || req.Method == "HEAD") && req.Path == "/api/download-all.zip")
             {
                 DrainSmallBody(ns, req);
-                return ServeAllAsZip(ns);
+                return ServeAllAsZip(ns, req.Method == "HEAD");
             }
 
             // 9. Resumable Slice Upload Init: POST /api/upload/init
@@ -899,7 +924,7 @@ namespace DropBeam
                     WriteJsonResponse(ns, 404, "Not Found", "{\"ok\":false,\"error\":\"Directory missing\"}", null);
                     return true;
                 }
-                return StreamDirectoryAsZip(ns, item.FullPath, item.DisplayName + ".zip", item);
+                return StreamDirectoryAsZip(ns, item.FullPath, item.DisplayName + ".zip", item, req.Method == "HEAD");
             }
 
             if (!File.Exists(item.FullPath))
@@ -1014,7 +1039,7 @@ namespace DropBeam
             }
         }
 
-        private bool ServeAllAsZip(NetworkStream ns)
+        private bool ServeAllAsZip(NetworkStream ns, bool headOnly)
         {
             List<SharedItem> items = GetSharedSnapshot();
             if (items.Count == 0)
@@ -1023,11 +1048,25 @@ namespace DropBeam
                 return true;
             }
 
+            string zipName = "DropBeam_Bundle_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".zip";
+            if (headOnly)
+            {
+                string headResp = "HTTP/1.1 200 OK\r\n" +
+                                  "Content-Type: application/zip\r\n" +
+                                  "Content-Length: 0\r\n" +
+                                  "Content-Disposition: " + BuildContentDisposition(false, zipName) + "\r\n" +
+                                  "Cache-Control: no-store\r\n" +
+                                  "Connection: keep-alive\r\n\r\n";
+                byte[] hBytes = Encoding.ASCII.GetBytes(headResp);
+                ns.Write(hBytes, 0, hBytes.Length);
+                ns.Flush();
+                return true;
+            }
+
             Interlocked.Increment(ref _activeTransferCount);
             SystemHelper.SetTransferSleepGuard(true);
             try
             {
-                string zipName = "DropBeam_Bundle_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".zip";
                 string hdr = "HTTP/1.1 200 OK\r\n" +
                              "Content-Type: application/zip\r\n" +
                              "Transfer-Encoding: chunked\r\n" +
@@ -1077,8 +1116,22 @@ namespace DropBeam
             }
         }
 
-        private bool StreamDirectoryAsZip(NetworkStream ns, string folderPath, string zipDownloadName, SharedItem ownerItem)
+        private bool StreamDirectoryAsZip(NetworkStream ns, string folderPath, string zipDownloadName, SharedItem ownerItem, bool headOnly)
         {
+            if (headOnly)
+            {
+                string headResp = "HTTP/1.1 200 OK\r\n" +
+                                  "Content-Type: application/zip\r\n" +
+                                  "Content-Length: 0\r\n" +
+                                  "Content-Disposition: " + BuildContentDisposition(false, zipDownloadName) + "\r\n" +
+                                  "Cache-Control: no-store\r\n" +
+                                  "Connection: keep-alive\r\n\r\n";
+                byte[] hBytes = Encoding.ASCII.GetBytes(headResp);
+                ns.Write(hBytes, 0, hBytes.Length);
+                ns.Flush();
+                return true;
+            }
+
             Interlocked.Increment(ref _activeTransferCount);
             SystemHelper.SetTransferSleepGuard(true);
             try
@@ -1554,8 +1607,18 @@ namespace DropBeam
                 stem = "_" + stem;
             }
 
-            if (stem.Length > 150) stem = stem.Substring(0, 150);
-            if (ext.Length > 24) ext = ext.Substring(0, 24);
+            if (stem.Length > 150)
+            {
+                stem = stem.Substring(0, 150);
+                if (stem.Length > 0 && char.IsHighSurrogate(stem[stem.Length - 1]))
+                    stem = stem.Substring(0, stem.Length - 1);
+            }
+            if (ext.Length > 24)
+            {
+                ext = ext.Substring(0, 24);
+                if (ext.Length > 0 && char.IsHighSurrogate(ext[ext.Length - 1]))
+                    ext = ext.Substring(0, ext.Length - 1);
+            }
             return stem + ext;
         }
 
@@ -1828,41 +1891,93 @@ namespace DropBeam
             return sb.ToString();
         }
 
-        private static string ExtractJsonStringField(string json, string key)
+        public static Dictionary<string, string> ParseFlatJsonObject(string json)
         {
-            if (string.IsNullOrEmpty(json)) return "";
-            string pat = "\"" + key + "\"";
-            int idx = json.IndexOf(pat, StringComparison.OrdinalIgnoreCase);
-            if (idx < 0) return "";
-            int colon = json.IndexOf(':', idx + pat.Length);
-            if (colon < 0) return "";
-            int qStart = json.IndexOf('"', colon + 1);
-            if (qStart < 0) return "";
+            Dictionary<string, string> map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(json)) return map;
 
-            StringBuilder sb = new StringBuilder();
-            for (int i = qStart + 1; i < json.Length; i++)
+            int i = 0;
+            int n = json.Length;
+            while (i < n && json[i] != '{') i++;
+            if (i >= n) return map;
+            i++; // skip '{'
+
+            while (i < n)
             {
-                char c = json[i];
-                if (c == '\\' && i + 1 < json.Length)
+                while (i < n && (char.IsWhiteSpace(json[i]) || json[i] == ',')) i++;
+                if (i >= n || json[i] == '}') break;
+
+                if (json[i] != '"') break;
+                string key = ReadJsonStringToken(json, ref i);
+                while (i < n && char.IsWhiteSpace(json[i])) i++;
+                if (i >= n || json[i] != ':') break;
+                i++; // skip ':'
+                while (i < n && char.IsWhiteSpace(json[i])) i++;
+                if (i >= n) break;
+
+                if (json[i] == '"')
                 {
-                    char next = json[++i];
-                    if (next == 'n') sb.Append('\n');
-                    else if (next == 'r') sb.Append('\r');
-                    else if (next == 't') sb.Append('\t');
-                    else if (next == '"' || next == '\\' || next == '/') sb.Append(next);
-                    else if (next == 'u' && i + 4 < json.Length)
-                    {
-                        int code;
-                        if (int.TryParse(json.Substring(i + 1, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out code))
-                        {
-                            sb.Append((char)code);
-                            i += 4;
-                        }
-                    }
+                    map[key] = ReadJsonStringToken(json, ref i);
                 }
-                else if (c == '"')
+                else
                 {
-                    break;
+                    int start = i;
+                    int depth = 0;
+                    while (i < n)
+                    {
+                        char c = json[i];
+                        if (c == '"') { ReadJsonStringToken(json, ref i); continue; }
+                        if (c == '{' || c == '[') depth++;
+                        else if (c == '}' || c == ']')
+                        {
+                            if (depth == 0) break;
+                            depth--;
+                        }
+                        else if (c == ',' && depth == 0) break;
+                        i++;
+                    }
+                    map[key] = json.Substring(start, i - start).Trim();
+                }
+            }
+            return map;
+        }
+
+        private static string ReadJsonStringToken(string json, ref int i)
+        {
+            int n = json.Length;
+            if (i >= n || json[i] != '"') return "";
+            i++; // skip opening quote
+            StringBuilder sb = new StringBuilder();
+            while (i < n)
+            {
+                char c = json[i++];
+                if (c == '"') break;
+                if (c == '\\' && i < n)
+                {
+                    char esc = json[i++];
+                    switch (esc)
+                    {
+                        case '"': sb.Append('"'); break;
+                        case '\\': sb.Append('\\'); break;
+                        case '/': sb.Append('/'); break;
+                        case 'b': sb.Append('\b'); break;
+                        case 'f': sb.Append('\f'); break;
+                        case 'n': sb.Append('\n'); break;
+                        case 'r': sb.Append('\r'); break;
+                        case 't': sb.Append('\t'); break;
+                        case 'u':
+                            if (i + 4 <= n)
+                            {
+                                int code;
+                                if (int.TryParse(json.Substring(i, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out code))
+                                {
+                                    sb.Append((char)code);
+                                    i += 4;
+                                }
+                            }
+                            break;
+                        default: sb.Append(esc); break;
+                    }
                 }
                 else
                 {
@@ -1872,23 +1987,20 @@ namespace DropBeam
             return sb.ToString();
         }
 
+        private static string ExtractJsonStringField(string json, string key)
+        {
+            Dictionary<string, string> map = ParseFlatJsonObject(json);
+            string val;
+            return map.TryGetValue(key, out val) ? (val ?? "") : "";
+        }
+
         private static long ExtractJsonLongField(string json, string key, long fallback)
         {
-            if (string.IsNullOrEmpty(json)) return fallback;
-            string pat = "\"" + key + "\"";
-            int idx = json.IndexOf(pat, StringComparison.OrdinalIgnoreCase);
-            if (idx < 0) return fallback;
-            int colon = json.IndexOf(':', idx + pat.Length);
-            if (colon < 0) return fallback;
-
-            int s = colon + 1;
-            while (s < json.Length && (json[s] == ' ' || json[s] == '\t' || json[s] == '\r' || json[s] == '\n' || json[s] == '"')) s++;
-            int e = s;
-            while (e < json.Length && (char.IsDigit(json[e]) || json[e] == '-')) e++;
-            if (e <= s) return fallback;
-
+            Dictionary<string, string> map = ParseFlatJsonObject(json);
+            string raw;
+            if (!map.TryGetValue(key, out raw) || string.IsNullOrEmpty(raw)) return fallback;
             long val;
-            if (long.TryParse(json.Substring(s, e - s), NumberStyles.Integer, CultureInfo.InvariantCulture, out val))
+            if (long.TryParse(raw.Trim('"'), NumberStyles.Integer, CultureInfo.InvariantCulture, out val))
                 return val;
             return fallback;
         }

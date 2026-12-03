@@ -136,7 +136,7 @@ textarea:focus,input:focus{outline:none;border-color:var(--acc)}
   <section class=""card"">
     <div class=""chdr"">
       <div class=""ctitle""><span class=""bar"" style=""background:var(--good)""></span><span id=""tRecvTitle"">Shared from PC</span></div>
-      <a href=""/api/download-all.zip"" class=""btn btn-g btn-sm hidden"" id=""btnZipAll"">📦 <span id=""tZipAll"">Download All (ZIP)</span></a>
+      <a href=""/api/download-all.zip"" download class=""btn btn-g btn-sm hidden"" id=""btnZipAll"">📦 <span id=""tZipAll"">Download All (ZIP)</span></a>
     </div>
     <div id=""sharedList"" class=""qlist""></div>
   </section>
@@ -350,7 +350,7 @@ textarea:focus,input:focus{outline:none;border-color:var(--acc)}
         : '';
       html += '<div class=""sitem"">' +
         '<div class=""sinfo""><div class=""sname"">' + icon + ' ' + esc(it.name) + '</div><div class=""smeta"">' + esc(sub) + '</div></div>' +
-        '<div class=""sacts"">' + prevBtn + '<a class=""btn btn-g btn-sm"" href=""' + esc(dlUrl) + '"">⬇ ' + esc(T('Save','İndir','下载')) + '</a></div>' +
+        '<div class=""sacts"">' + prevBtn + '<a class=""btn btn-g btn-sm"" download href=""' + esc(dlUrl) + '"">⬇ ' + esc(T('Save','İndir','下载')) + '</a></div>' +
       '</div>';
     }
     box.innerHTML = html;

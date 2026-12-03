@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="assets/badges/platform-zh.svg" alt="Win 10/11 + 手机免装扫码">
-  <img src="assets/badges/size-zh.svg" alt="230.5 KB 原生单文件">
+  <img src="assets/badges/size-zh.svg" alt="232 KB 原生单文件">
   <a href="https://github.com/rodvay/DropBeam/releases/latest"><img src="assets/badges/release-zh.svg" alt="v1.0.0"></a>
   <img src="assets/badges/deps-zh.svg" alt="零云端 · 零依赖">
   <a href="LICENSE"><img src="assets/badges/license-zh.svg" alt="MIT 协议"></a>
@@ -17,7 +17,7 @@
 
 ---
 
-**DropBeam** 是一款仅 **230.5 KB**、单文件免安装、零外部依赖的 Windows 10/11 **扫码局域网空投与双向实时剪贴板桥** —— **手机端（iPhone / Android / iPad / Mac / Linux）无需安装任何 App**，直接用系统相机扫一下屏幕二维码，即可跑满本地 Wi-Fi 带宽（`80–150+ MB/s`）双向无损互传 **4K 原片视频、实况/RAW 原图、整个文件夹、2FA 验证码、长链接与电脑屏幕截图**！
+**DropBeam** 是一款仅 **232 KB**、单文件免安装、零外部依赖的 Windows 10/11 **扫码局域网空投与双向实时剪贴板桥** —— **手机端（iPhone / Android / iPad / Mac / Linux）无需安装任何 App**，直接用系统相机扫一下屏幕二维码，即可跑满本地 Wi-Fi 带宽（`80–150+ MB/s`）双向无损互传 **4K 原片视频、实况/RAW 原图、整个文件夹、2FA 验证码、长链接与电脑屏幕截图**！
 
 ## 电脑端 ↔ 手机端实拍预览
 
@@ -68,8 +68,8 @@
 
 ## 下载与 2 秒本地自编译
 
-- **直接下载单文件便携版 (`v1.0.0`，仅 `230.5 KB`)：** [**前往 Releases 下载 DropBeam.exe**](https://github.com/rodvay/DropBeam/releases/latest)
-  - `SHA-256`：`F38DC130F102D43CBF59DAD8EFCABBAD46293EFBAAC65BE87DC1CA195333744A`
+- **直接下载单文件便携版 (`v1.0.0`，仅 `232 KB`)：** [**前往 Releases 下载 DropBeam.exe**](https://github.com/rodvay/DropBeam/releases/latest)
+  - `SHA-256`：`E404C93D40923E649AFC5A4BCD6CB4210A12982B164782AD5828EA51D339ABA5`
 - **模块化工具箱一键安装：** 支持通过 [**ZeroBox**](https://github.com/rodvay/ZeroBox) 按需安装、SHA-256 校验更新与统一托盘启动。
 - **零 SDK 源码自编译**（仅使用 Windows 10/11 自带 `.NET Framework 4.x` 编译器 `csc.exe`，无需安装 Visual Studio）：
   ```bat

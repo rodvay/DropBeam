@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="assets/badges/platform-en.svg" alt="Windows 10/11 + iOS/Android">
-  <img src="assets/badges/size-en.svg" alt="230.5 KB Native EXE">
+  <img src="assets/badges/size-en.svg" alt="232 KB Native EXE">
   <a href="https://github.com/rodvay/DropBeam/releases/latest"><img src="assets/badges/release-en.svg" alt="v1.0.0"></a>
   <img src="assets/badges/deps-en.svg" alt="Zero Cloud / Local LAN">
   <a href="LICENSE"><img src="assets/badges/license-en.svg" alt="MIT License"></a>
@@ -17,7 +17,7 @@
 
 ---
 
-**DropBeam** is a **230.5 KB, single-file, zero-dependency** native Windows 10/11 **QR LAN AirDrop & Live Bi-Directional Clipboard Bridge** — engineered so **iPhone, Android, iPad, macOS, and Linux devices require ZERO app installation**.
+**DropBeam** is a **232 KB, single-file, zero-dependency** native Windows 10/11 **QR LAN AirDrop & Live Bi-Directional Clipboard Bridge** — engineered so **iPhone, Android, iPad, macOS, and Linux devices require ZERO app installation**.
 
 Double-click `DropBeam.exe`, point your phone's built-in camera at the QR code, and transfer **original 4K 60fps videos, RAW/Live Photos, entire folders, 2FA verification codes, URLs, and Windows screenshots** directly at full local Wi-Fi speed (`80–150+ MB/s`) with **zero cloud servers and zero quality loss**.
 
@@ -70,8 +70,8 @@ Double-click `DropBeam.exe`, point your phone's built-in camera at the QR code, 
 
 ## Download & Zero-SDK Build
 
-- **Direct Portable Download (`v1.0.0`, `230.5 KB`):** [**DropBeam.exe (Releases)**](https://github.com/rodvay/DropBeam/releases/latest)
-  - `SHA-256`: `F38DC130F102D43CBF59DAD8EFCABBAD46293EFBAAC65BE87DC1CA195333744A`
+- **Direct Portable Download (`v1.0.0`, `232 KB`):** [**DropBeam.exe (Releases)**](https://github.com/rodvay/DropBeam/releases/latest)
+  - `SHA-256`: `E404C93D40923E649AFC5A4BCD6CB4210A12982B164782AD5828EA51D339ABA5`
 - **Or install via [ZeroBox](https://github.com/rodvay/ZeroBox)** (`~85 KB`) — the official modular hub for all 8 native zero-bloat tools.
 - **Compile from source in 2 seconds** (uses only Windows 10/11 built-in `.NET Framework 4.x` `csc.exe`, zero Visual Studio/SDK needed):
   ```bat
@@ -86,7 +86,7 @@ Double-click `DropBeam.exe`, point your phone's built-in camera at the QR code, 
 
 ## Türkçe Özet
 
-**DropBeam v1.0.0**, Windows 10/11 ile **iPhone, Android, iPad, Mac ve Linux** arasında **telefona hiçbir uygulama kurmadan** sadece kamera ile QR okutarak tam yerel Wi-Fi hızında (`80–150+ MB/s`) dosya, klasör, ekran görüntüsü ve canlı pano aktarımı sağlayan **`230.5 KB` tek dosyalık** açık kaynaklı bir araçtır:
+**DropBeam v1.0.0**, Windows 10/11 ile **iPhone, Android, iPad, Mac ve Linux** arasında **telefona hiçbir uygulama kurmadan** sadece kamera ile QR okutarak tam yerel Wi-Fi hızında (`80–150+ MB/s`) dosya, klasör, ekran görüntüsü ve canlı pano aktarımı sağlayan **`232 KB` tek dosyalık** açık kaynaklı bir araçtır:
 
 - **Sıfır Bulut & Sıfır Kalite Kaybı:** 4K 60fps videolar ve orijinal fotoğraflar WhatsApp/Telegram sıkıştırması olmadan doğrudan yerel ağ üzerinden akar.
 - **iOS Safari Çökme Korumalı `8 MB` Dilimli Kesintisiz Yükleme:** Wi-Fi anlık kopsa bile kaldığı bayttan otomatik devam eder; klasörleri diskte geçici dosya oluşturmadan anlık **ZIP akışı** olarak telefona indirir.
