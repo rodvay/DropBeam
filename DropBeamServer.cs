@@ -288,19 +288,28 @@ namespace DropBeam
             NotifyChanged();
         }
 
+        public static string FormatHostForUrl(string ip)
+        {
+            if (string.IsNullOrEmpty(ip)) return "127.0.0.1";
+            if (ip.IndexOf(':') >= 0 && !ip.StartsWith("[", StringComparison.Ordinal))
+                return "[" + ip + "]";
+            return ip;
+        }
+
         public string BuildQrUrl(string ip)
         {
+            string host = FormatHostForUrl(ip);
             lock (_lock)
             {
                 if (!_requirePinOrQr)
-                    return string.Format("http://{0}:{1}/", ip, _port);
-                return string.Format("http://{0}:{1}/s/{2}", ip, _port, _urlToken);
+                    return string.Format("http://{0}:{1}/", host, _port);
+                return string.Format("http://{0}:{1}/s/{2}", host, _port, _urlToken);
             }
         }
 
         public string BuildShortUrl(string ip)
         {
-            return string.Format("http://{0}:{1}", ip, _port);
+            return string.Format("http://{0}:{1}", FormatHostForUrl(ip), _port);
         }
 
         public void Start(int preferredPort)
@@ -318,7 +327,17 @@ namespace DropBeam
             {
                 try
                 {
-                    TcpListener l = new TcpListener(IPAddress.Any, candidates[i]);
+                    TcpListener l;
+                    try
+                    {
+                        // Dual-stack IPv4 + Global IPv6 listener on one single port!
+                        l = new TcpListener(IPAddress.IPv6Any, candidates[i]);
+                        l.Server.DualMode = true;
+                    }
+                    catch
+                    {
+                        l = new TcpListener(IPAddress.Any, candidates[i]);
+                    }
                     l.Server.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, false);
                     l.Start(128);
                     _listener = l;
@@ -487,6 +506,113 @@ namespace DropBeam
             NotifyChanged();
         }
 
+        public void ReportExternalBytesIn(int bytes)
+        {
+            if (bytes > 0)
+            {
+                Interlocked.Add(ref _totalBytesIn, bytes);
+                Interlocked.Add(ref _winBytesIn, bytes);
+            }
+        }
+
+        public void ReportExternalBytesOut(int bytes)
+        {
+            if (bytes > 0)
+            {
+                Interlocked.Add(ref _totalBytesOut, bytes);
+                Interlocked.Add(ref _winBytesOut, bytes);
+            }
+        }
+
+        public void ReceiveExternalClipboardText(string text, string senderLabel)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            lock (_lock)
+            {
+                _notes.Insert(0, new ClipboardNote
+                {
+                    Id = Guid.NewGuid().ToString("N").Substring(0, 10),
+                    Direction = "phone2pc",
+                    Sender = senderLabel,
+                    Text = text,
+                    CreatedAt = DateTime.Now
+                });
+                if (_notes.Count > 50) _notes.RemoveAt(_notes.Count - 1);
+            }
+            Action<string, string> cb = IncomingTextReceived;
+            if (cb != null)
+            {
+                try { cb(text, senderLabel); } catch { }
+            }
+            NotifyChanged();
+        }
+
+        public ReceivedItem RegisterExternalReceivedFile(string tempPath, string desiredSafeName, long sizeBytes, string senderDevice, string senderIp, string sha256Short)
+        {
+            string finalPath;
+            lock (_lock)
+            {
+                Directory.CreateDirectory(_receiveDirectory);
+                finalPath = ResolveCollisionSafePath(_receiveDirectory, desiredSafeName);
+                try
+                {
+                    File.Move(tempPath, finalPath);
+                }
+                catch
+                {
+                    finalPath = Path.Combine(_receiveDirectory, Guid.NewGuid().ToString("N").Substring(0, 6) + "_" + desiredSafeName);
+                    File.Move(tempPath, finalPath);
+                }
+            }
+
+            string finalFileName = Path.GetFileName(finalPath);
+            string ext = (Path.GetExtension(finalFileName) ?? "").ToLowerInvariant();
+            bool execWarn = ext == ".exe" || ext == ".bat" || ext == ".cmd" || ext == ".ps1" ||
+                            ext == ".vbs" || ext == ".scr" || ext == ".msi" || ext == ".lnk";
+
+            ReceivedItem rec = new ReceivedItem
+            {
+                Id = Guid.NewGuid().ToString("N").Substring(0, 12),
+                SavedPath = finalPath,
+                FileName = finalFileName,
+                SizeBytes = sizeBytes,
+                SenderDevice = senderDevice,
+                SenderIp = senderIp,
+                Sha256Short = string.IsNullOrEmpty(sha256Short) ? "LOCALSEND-OK" : sha256Short,
+                CompletedAt = DateTime.Now,
+                IsExecutableWarning = execWarn
+            };
+
+            lock (_lock)
+            {
+                _received.Insert(0, rec);
+                if (_received.Count > 200) _received.RemoveAt(_received.Count - 1);
+            }
+            NotifyChanged();
+            return rec;
+        }
+
+        public bool CheckExternalUploadApproval(string fileName, long totalBytes, string deviceName, string clientIp)
+        {
+            bool needApproval;
+            bool alreadyTrusted;
+            lock (_lock)
+            {
+                needApproval = _requirePcApproval;
+                alreadyTrusted = _trustedUploadIps.Contains(clientIp);
+            }
+            if (!needApproval || alreadyTrusted || UploadApprovalCallback == null) return true;
+
+            bool allowed = false;
+            try { allowed = UploadApprovalCallback(fileName, totalBytes, deviceName, clientIp); }
+            catch { allowed = false; }
+            if (allowed)
+            {
+                lock (_lock) _trustedUploadIps.Add(clientIp);
+            }
+            return allowed;
+        }
+
         public List<SharedItem> GetSharedSnapshot()
         {
             lock (_lock) return new List<SharedItem>(_shared);
@@ -591,7 +717,13 @@ namespace DropBeam
                 try
                 {
                     IPEndPoint ep = client.Client.RemoteEndPoint as IPEndPoint;
-                    if (ep != null) clientIp = ep.Address.ToString();
+                    if (ep != null && ep.Address != null)
+                    {
+                        IPAddress addr = ep.Address.IsIPv4MappedToIPv6 ? ep.Address.MapToIPv4() : ep.Address;
+                        clientIp = addr.ToString();
+                        int pct = clientIp.IndexOf('%');
+                        if (pct > 0) clientIp = clientIp.Substring(0, pct);
+                    }
                 }
                 catch { }
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="DropBeam v1.0.0 — 230 KB Zero-Install QR LAN AirDrop, Resumable Multi-GB Stream & Live Clipboard" width="100%"/>
+  <img src="assets/banner.png" alt="DropBeam v1.1.0 — 275 KB QR AirDrop + Native LocalSend v2.1 + Public IPv6 Cross-Net & Live Clipboard" width="100%"/>
 </p>
 
 <p align="center">
@@ -7,9 +7,9 @@
 </p>
 
 <p align="center">
-  <img src="assets/badges/platform-en.svg" alt="Windows 10/11 + iOS/Android">
-  <img src="assets/badges/size-en.svg" alt="232 KB Native EXE">
-  <a href="https://github.com/rodvay/DropBeam/releases/latest"><img src="assets/badges/release-en.svg" alt="v1.0.0"></a>
+  <img src="assets/badges/platform-en.svg" alt="Win 10/11 + QR / LocalSend v2.1">
+  <img src="assets/badges/size-en.svg" alt="274.5 KB Native EXE">
+  <a href="https://github.com/rodvay/DropBeam/releases/latest"><img src="assets/badges/release-en.svg" alt="v1.1.0"></a>
   <img src="assets/badges/deps-en.svg" alt="Zero Cloud / Local LAN">
   <a href="LICENSE"><img src="assets/badges/license-en.svg" alt="MIT License"></a>
   <a href="https://linux.do"><img src="assets/badges/linuxdo-en.svg" alt="LINUX DO Community"></a>
@@ -17,11 +17,12 @@
 
 ---
 
-**DropBeam** is a **232 KB, single-file, zero-dependency** native Windows 10/11 **QR LAN AirDrop & Live Bi-Directional Clipboard Bridge** — engineered so **iPhone, Android, iPad, macOS, and Linux devices require ZERO app installation**.
+**DropBeam** is a **274.5 KB, single-file, zero-dependency** native Windows 10/11 **Dual-Mode AirDrop & Live Clipboard Bridge** — combining **zero-install phone camera QR transfer** with **full bidirectional `LocalSend Protocol v2.1` interoperability**, **Public IPv6 (`2000::/3`) cross-network P2P direct streaming**, and **Bluetooth OBEX**.
 
-Double-click `DropBeam.exe`, point your phone's built-in camera at the QR code, and transfer **original 4K 60fps videos, RAW/Live Photos, entire folders, 2FA verification codes, URLs, and Windows screenshots** directly at full local Wi-Fi speed (`80–150+ MB/s`) with **zero cloud servers and zero quality loss**.
+- **Have zero apps installed on the phone?** Point your phone's built-in camera at the QR code and transfer original 4K 60fps videos, RAW/Live Photos, entire folders, 2FA codes, URLs, and Windows screenshots at full Wi-Fi speed (`80–150+ MB/s`).
+- **Already use `LocalSend` on iPhone, Android, macOS, or Linux?** DropBeam natively speaks **`LocalSend v2.1`** (ephemeral RSA-2048 X.509 TLS + plain HTTP auto-sensing on port `53317`, `UDP 224.0.0.167:53317` multicast discovery, and `/24` anti-isolation subnet scanning) — send and receive files & text directly without scanning anything!
 
-## Live Desktop ↔ Mobile Showcase
+## Live Desktop ↔ Mobile & LocalSend Showcase
 
 <p align="center">
   <img src="assets/screenshot-hero-zh.png" alt="DropBeam Desktop and Mobile Live Showcase" width="100%"/>
@@ -30,49 +31,57 @@ Double-click `DropBeam.exe`, point your phone's built-in camera at the QR code, 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/screenshot-share-en.png" alt="Share to Phone (English Dark)" width="100%"/><br/>
-      <sub><b>Share to Phone</b> — Files, Streaming Folder ZIP &amp; Ctrl+V Screenshots</sub>
+      <img src="assets/screenshot-localsend-zh.png" alt="LocalSend v2.1 & Bluetooth Radar" width="100%"/><br/>
+      <sub><b>Native LocalSend v2.1 &amp; Bluetooth</b> — TLS/HTTP Auto-Sense, Multicast Radar &amp; IPv6 Direct</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/screenshot-received-zh.png" alt="Received on PC" width="100%"/><br/>
-      <sub><b>Received on PC</b> — Multi-GB Auto-Resume &amp; SHA-256 Verification</sub>
+      <img src="assets/screenshot-share-en.png" alt="Share to Phone (English Dark)" width="100%"/><br/>
+      <sub><b>Share to Phone</b> — Files, Streaming Folder ZIP &amp; Ctrl+V Screenshots</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/screenshot-clipboard-zh.png" alt="Live Clipboard Bridge" width="100%"/><br/>
-      <sub><b>Live Clipboard Bridge</b> — 1-Tap 2FA Codes &amp; URLs (Phone ↔ PC)</sub>
+      <img src="assets/screenshot-received-zh.png" alt="Received on PC" width="100%"/><br/>
+      <sub><b>Received on PC</b> — Multi-GB Auto-Resume &amp; SHA-256 Verification</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/screenshot-share-tr-light.png" alt="Light Theme (Turkish)" width="100%"/><br/>
-      <sub><b>Crisp Light Theme</b> — Per-Monitor V2 High-DPI &amp; Auto EN / TR / 中文</sub>
+      <img src="assets/screenshot-clipboard-zh.png" alt="Live Clipboard Bridge" width="100%"/><br/>
+      <sub><b>Live Clipboard Bridge</b> — 1-Tap 2FA Codes &amp; URLs (Phone ↔ PC)</sub>
     </td>
   </tr>
 </table>
 
+<p align="center">
+  <img src="assets/screenshot-share-tr-light.png" alt="Light Theme (Turkish)" width="88%"/><br/>
+  <sub><b>Crisp Light Theme</b> — Per-Monitor V2 High-DPI &amp; Auto EN / TR / 简体中文</sub>
+</p>
+
 ---
 
-## Why DropBeam Solves What Other QR Tools Break
+## Why DropBeam v1.1.0 Stands Out
 
-1. **Zero Phone App Install & Zero Administrator Required (`asInvoker`):**
-   - Unlike `HttpListener`-based tools that crash with `Error 5: Access Denied` without `netsh http add urlacl` elevation, DropBeam runs a custom async `TcpListener` HTTP/1.1 streaming server + pure C# **ISO/IEC 18004** QR encoder (`GF(256)` Reed-Solomon, 8-mask penalty scoring) — **zero admin rights, zero external DLLs, zero online QR APIs**.
-2. **Clash TUN / Mihomo / Sing-box / WSL2 Fake-NIC Immunity + Hotspot Priority:**
-   - Automatically filters out `198.18.0.0/15` proxy TUNs, `vEthernet (WSL)`, Hyper-V, Docker, VMware, and VirtualBox host-only adapters so your QR code **never** points to an unreachable virtual IP — while prioritizing **Physical Wi-Fi**, **Windows Mobile Hotspot (`192.168.137.1`)**, and optional **Tailscale/ZeroTier** mesh interfaces.
+1. **Full Bidirectional `LocalSend Protocol v2.1` Engine (`274.5 KB` Total!):**
+   - Generates an ephemeral in-memory **RSA-2048 SHA-256 self-signed X.509 certificate** at startup and runs a `PrependByteStream` **TLS + plain HTTP auto-sensing listener** on port `53317` (`0x16` TLS ClientHello peek).
+   - Announces and discovers iOS, Android, macOS, Linux, and Windows `LocalSend` peers via **`UDP 224.0.0.167:53317` multicast** plus a fast **`/24` TCP subnet fallback scanner** when corporate/campus Wi-Fi blocks multicast.
+   - Supports full inbound & outbound `/api/localsend/v2/{info,register,prepare-upload,upload,cancel}` including `Transfer-Encoding: chunked` binary streams, `SHA-256` verification, and instant `204 No Content` text-to-clipboard delivery.
+2. **Dual-Stack `IPv4 + Public IPv6 (2000::/3)` Cross-Network Direct + Fake-NIC Immunity:**
+   - Listens on a `DualMode` `IPv6Any` socket and automatically detects **Global Unicast Public IPv6 (`2000::/3`)** and **Tailscale/ZeroTier** addresses — enabling **direct peer-to-peer transfers across networks** (e.g., 5G cellular IPv6 ↔ home broadband IPv6) with **zero third-party WebRTC signaling servers** and **zero browser memory ceiling**.
+   - Filters out `198.18.0.0/15` Clash/Mihomo/Sing-box TUNs, `vEthernet (WSL)`, Hyper-V, Docker, VMware, and VirtualBox host-only adapters while prioritizing **Physical Wi-Fi** and **Windows Mobile Hotspot (`192.168.137.1`)**.
 3. **iOS Safari OOM-Proof `8 MB` `File.slice()` Resumable Streaming + Folder ZIP:**
-   - Mobile browsers crash with Out-Of-Memory when buffering monolithic multi-GB `multipart/form-data` uploads. DropBeam slices files on flash storage into **`8 MB` binary chunks** (`< 16 MB` RAM even for a 20 GB 4K ProRes video!) and **automatically resumes from the exact byte offset** if Wi-Fi blips mid-transfer.
-   - Dropping an **entire folder** onto DropBeam streams an **on-the-fly `.zip` archive** directly over chunked HTTP (`0` temp disk space, `< 4 MB` RAM), with full **RFC 7233 `HTTP 206 Range`** resume and **RFC 5987 UTF-8** filenames (`中文 / Türkçe / Emoji`).
-4. **Bi-Directional Live Clipboard & `Win+Shift+S` Screenshot AirDrop:**
-   - Paste a 2FA code or link on your phone to push it straight into the Windows Clipboard; press `Ctrl+V` in DropBeam on Windows to push text/URLs (with plain-HTTP LAN copy compatibility!) or beam a **`Win+Shift+S` clipboard screenshot** as a lossless PNG to your phone in 1 second.
-5. **Shared Office / Campus Wi-Fi Security & Reversible Firewall Helper:**
-   - Every session generates a **128-bit CSPRNG ephemeral QR token** (`/s/<token>` -> `HttpOnly` session cookie) plus a **4-digit PIN** with brute-force rate-limiting (`HTTP 429`), 1-click **New QR** session revocation, optional **Confirm on PC Before Receiving**, path-traversal / NTFS ADS / DOS device sanitization, and a **1-click reversible Windows Firewall helper**.
+   - Slices multi-GB uploads into **`8 MB` binary chunks** (`< 16 MB` RAM even for a 20 GB 4K ProRes video) and **automatically resumes from the exact byte offset** if Wi-Fi blips mid-transfer.
+   - Dropping an **entire folder** onto DropBeam streams an **on-the-fly `.zip` archive** directly over HTTP (`0` temp disk space), with full **RFC 7233 `HTTP 206 Range`** resume and **RFC 5987 UTF-8** filenames.
+4. **Live Bi-Directional Clipboard, `Win+Shift+S` Screenshot Beam & Bluetooth OBEX:**
+   - Push 2FA codes or links Phone ↔ PC in 1 tap, press `Ctrl+V` on Windows to beam clipboard screenshots as lossless PNGs, or use native Windows **Bluetooth OBEX (`BluetoothAPIs.dll` + `fsquirt`)** for offline air-gapped micro-transfers when zero Wi-Fi/hotspot is available.
+5. **Shared Wi-Fi Security & Reversible Firewall Helper:**
+   - **128-bit CSPRNG ephemeral QR token** + **4-digit PIN** (`HTTP 429` brute-force lockout), 1-click **New QR** session revocation, optional **Confirm Before Receiving**, strict filename sanitization, and a **1-click reversible Windows Firewall helper** covering both DropBeam HTTP and LocalSend TCP/UDP `53317`.
 
 ---
 
 ## Download & Zero-SDK Build
 
-- **Direct Portable Download (`v1.0.0`, `232 KB`):** [**DropBeam.exe (Releases)**](https://github.com/rodvay/DropBeam/releases/latest)
-  - `SHA-256`: `E404C93D40923E649AFC5A4BCD6CB4210A12982B164782AD5828EA51D339ABA5`
-- **Or install via [ZeroBox](https://github.com/rodvay/ZeroBox)** (`~85 KB`) — the official modular hub for all 8 native zero-bloat tools.
+- **Direct Portable Download (`v1.1.0`, `274.5 KB`):** [**DropBeam.exe (Releases)**](https://github.com/rodvay/DropBeam/releases/latest)
+  - `SHA-256`: `3C009CDE579E5A613B011F7DF56FCD146A20A1477A9EDF62B766A68475A69D33`
+- **Or install via [ZeroBox](https://github.com/rodvay/ZeroBox)** (`~83 KB`) — the official modular hub for all 8 native zero-bloat tools.
 - **Compile from source in 2 seconds** (uses only Windows 10/11 built-in `.NET Framework 4.x` `csc.exe`, zero Visual Studio/SDK needed):
   ```bat
   git clone https://github.com/rodvay/DropBeam.git
@@ -86,16 +95,15 @@ Double-click `DropBeam.exe`, point your phone's built-in camera at the QR code, 
 
 ## Türkçe Özet
 
-**DropBeam v1.0.0**, Windows 10/11 ile **iPhone, Android, iPad, Mac ve Linux** arasında **telefona hiçbir uygulama kurmadan** sadece kamera ile QR okutarak tam yerel Wi-Fi hızında (`80–150+ MB/s`) dosya, klasör, ekran görüntüsü ve canlı pano aktarımı sağlayan **`232 KB` tek dosyalık** açık kaynaklı bir araçtır:
+**DropBeam v1.1.0**, Windows 10/11 ile **iPhone, Android, iPad, Mac ve Linux** arasında hem **telefona hiçbir uygulama kurmadan kamera ile QR okutarak** hem de **yerleşik çift yönlü `LocalSend v2.1` protokolüyle** tam yerel hızda (`80–150+ MB/s`) dosya, klasör, ekran görüntüsü ve canlı pano aktarımı sağlayan **`274.5 KB` tek dosyalık** açık kaynaklı bir araçtır:
 
-- **Sıfır Bulut & Sıfır Kalite Kaybı:** 4K 60fps videolar ve orijinal fotoğraflar WhatsApp/Telegram sıkıştırması olmadan doğrudan yerel ağ üzerinden akar.
-- **iOS Safari Çökme Korumalı `8 MB` Dilimli Kesintisiz Yükleme:** Wi-Fi anlık kopsa bile kaldığı bayttan otomatik devam eder; klasörleri diskte geçici dosya oluşturmadan anlık **ZIP akışı** olarak telefona indirir.
-- **Çift Yönlü Canlı Pano & `Ctrl+V` Ekran Görüntüsü Işınlama:** Telefondan gönderdiğiniz 2FA doğrulama kodu veya link doğrudan Windows panosuna kopyalanır; PC'de `Win+Shift+S` ile aldığınız ekran görüntüsü `Ctrl+V` ile anında telefona PNG olarak düşer.
-- **Akıllı Ağ Filtresi & Güvenlik:** Clash/WSL/VMware sanal adaptörlerini otomatik eler, 128-bit tek kullanımlık QR anahtarı + 4 haneli PIN koruması ve tek tık geri alınabilir güvenlik duvarı izni sunar.
+- **Çift Yönlü `LocalSend v2.1` Uyumu:** Bellekte anlık RSA-2048 X.509 TLS sertifikası üretir, `53317` portunda HTTPS/HTTP otomatik algılar ve `UDP 224.0.0.167:53317` çoklu yayın + `/24` alt ağ taramasıyla ağdaki tüm LocalSend cihazlarıyla doğrudan dosya ve metin alışverişi yapar.
+- **Çift Yığın `IPv4 + Genel IPv6 (2000::/3)` Ağlar Arası Doğrudan Bağlantı & Bluetooth OBEX:** Üçüncü taraf sunucu olmadan 5G ↔ Ev IPv6 veya Tailscale üzerinden doğrudan aktarım sağlar; Wi-Fi olmayan ortamlarda yerleşik Windows Bluetooth OBEX kanalını sunar.
+- **iOS Safari Çökme Korumalı `8 MB` Dilimli Kesintisiz Yükleme & Klasör ZIP Akışı:** Çoklu GB 4K videolarda bağlantı kopsa bile kaldığı bayttan devam eder; klasörleri geçici dosya oluşturmadan anlık ZIP akışı olarak indirir.
 
 ---
 
 ## Community & License
 
-- Friendly community & open-source discussion: **[LINUX DO](https://linux.do)** — Thank you to the LINUX DO community for the inspiration and feedback!
+- Friendly community & open-source discussion: **[LINUX DO](https://linux.do)** — Special thanks to `@kzhsw` and the LINUX DO community for the protocol interoperability feedback!
 - [MIT License](LICENSE) © 2026 [rodvay](https://github.com/rodvay)

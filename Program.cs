@@ -14,12 +14,12 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("DropBeam")]
-[assembly: AssemblyDescription("Zero-Install QR LAN AirDrop & Live Clipboard Bridge for Windows, iOS & Android")]
+[assembly: AssemblyDescription("Zero-Install QR LAN AirDrop, LocalSend v2.1, Dual-Stack IPv6 & Live Clipboard Bridge")]
 [assembly: AssemblyCompany("rodvay")]
 [assembly: AssemblyProduct("DropBeam")]
 [assembly: AssemblyCopyright("Copyright © 2026 rodvay (MIT)")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace DropBeam
 {
@@ -49,7 +49,7 @@ namespace DropBeam
                 else if (a.StartsWith("--tab=", StringComparison.OrdinalIgnoreCase))
                 {
                     int t;
-                    if (int.TryParse(a.Substring(6).Trim(), out t) && t >= 0 && t <= 2) o.InitialTab = t;
+                    if (int.TryParse(a.Substring(6).Trim(), out t) && t >= 0 && t <= 3) o.InitialTab = t;
                 }
                 else if (File.Exists(a) || Directory.Exists(a))
                 {
@@ -177,7 +177,7 @@ namespace DropBeam
 
     internal sealed class MainForm : Form
     {
-        public const string AppVersion = "1.0.0";
+        public const string AppVersion = "1.1.0";
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
@@ -187,6 +187,7 @@ namespace DropBeam
 
         private readonly LaunchOptions _opts;
         private readonly DropBeamServer _server;
+        private readonly LocalSendEngine _localSend;
         private readonly string _settingsFile;
         private readonly string _clipTempDir;
 
@@ -195,6 +196,7 @@ namespace DropBeam
         private int _activeTab;
         private float _scale = 1.0f;
         private bool _firewallAllowed;
+        private bool _btAvailable;
         private bool _dragHovering;
 
         private List<LanCandidate> _adapters = new List<LanCandidate>();
@@ -257,18 +259,21 @@ namespace DropBeam
             _server.IncomingTextReceived += OnIncomingPhoneText;
             _server.UploadApprovalCallback = OnConfirmIncomingUpload;
 
+            _localSend = new LocalSendEngine(_server);
+            _localSend.PeersChanged += OnServerStateChanged;
+
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             AutoScaleMode = AutoScaleMode.None;
             AllowDrop = true;
             KeyPreview = true;
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "DropBeam — Instant QR LAN File & Clipboard Bridge";
+            Text = "DropBeam — QR LAN AirDrop, LocalSend v2.1 & Live Clipboard";
 
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             UpdateDpiScale(false);
-            ClientSize = new Size(S(1050), S(680));
-            MinimumSize = new Size(S(880), S(580));
+            ClientSize = new Size(S(1080), S(690));
+            MinimumSize = new Size(S(920), S(590));
             BackColor = _theme.Bg;
 
             InitTrayAndMenus();
@@ -277,6 +282,7 @@ namespace DropBeam
             try
             {
                 _server.Start(DropBeamServer.DefaultPreferredPort);
+                _localSend.Start(LocalSendEngine.DefaultPort);
             }
             catch (Exception ex)
             {
@@ -286,11 +292,18 @@ namespace DropBeam
             if (_opts.DemoMode)
             {
                 _server.SeedDemoData();
+                _localSend.SeedDemoPeers();
                 _firewallAllowed = true;
+                _btAvailable = true;
             }
             else
             {
-                ThreadPool.QueueUserWorkItem(delegate { _firewallAllowed = SystemHelper.CheckFirewallRuleExists(); SafeInvalidate(); });
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    _firewallAllowed = SystemHelper.CheckFirewallRuleExists();
+                    _btAvailable = SystemHelper.IsBluetoothRadioAvailable();
+                    SafeInvalidate();
+                });
             }
 
             for (int i = 0; i < _opts.InitialSharePaths.Count; i++)
@@ -400,8 +413,8 @@ namespace DropBeam
             RebuildFonts();
             if (changed && resizeIfChanged)
             {
-                ClientSize = new Size(S(1050), S(680));
-                MinimumSize = new Size(S(880), S(580));
+                ClientSize = new Size(S(1080), S(690));
+                MinimumSize = new Size(S(920), S(590));
             }
         }
 
@@ -774,9 +787,9 @@ namespace DropBeam
             DrawCenteredText(g, statStr, _fSmall, statCol, statPill);
 
             string subtitle = T(
-                "Zero-Install QR LAN AirDrop · Resumable Multi-GB Stream · Live Clipboard Bridge",
-                "Kurulumsuz QR LAN Dosya & Klasör Aktarımı · Kesintisiz Çok-GB Akış · Canlı Pano",
-                "免装 App 扫码局域网空投 · 超大文件分片断点续传 · 文件夹流式打包 · 实时剪贴板互传");
+                "Zero-Install QR AirDrop · LocalSend v2.1 Protocol · Dual-Stack IPv4/IPv6 · Live Clipboard",
+                "Kurulumsuz QR Aktarım · LocalSend v2.1 Uyumlu · Çift Yığın IPv4/IPv6 · Canlı Pano",
+                "免装扫码空投 · 原生兼容 LocalSend v2.1 · 公网 IPv6 双栈跨网直连 · 实时剪贴板");
             using (SolidBrush mb = new SolidBrush(_theme.Muted))
                 g.DrawString(subtitle, _fSmall, mb, logoRect.Right + S(10), S(33));
 
@@ -950,27 +963,29 @@ namespace DropBeam
             List<ReceivedItem> received = _server.GetReceivedSnapshot();
             List<ActiveUploadSession> uploads = _server.GetActiveUploadsSnapshot();
             List<ClipboardNote> notes = _server.GetNotesSnapshot();
+            List<LocalSendPeer> lsPeers = _localSend.GetPeersSnapshot();
 
-            // ── TABS BAR ──
+            // ── TABS BAR (4 Tabs) ──
             int tabH = S(38);
             string[] tabTitles = new string[]
             {
-                string.Format(T("▲ Share to Phone ({0})", "▲ Telefona Gönder ({0})", "▲ 分享到手机 ({0})"), shared.Count),
-                string.Format(T("▼ Received on PC ({0})", "▼ Bilgisayara Gelen ({0})", "▼ 已接收文件 ({0})"), received.Count + uploads.Count),
-                string.Format(T("◆ Live Clipboard ({0})", "◆ Canlı Pano ({0})", "◆ 剪贴板互传 ({0})"), notes.Count)
+                string.Format(T("▲ Share ({0})", "▲ Gönder ({0})", "▲ 分享到手机 ({0})"), shared.Count),
+                string.Format(T("▼ Received ({0})", "▼ Gelenler ({0})", "▼ 已接收文件 ({0})"), received.Count + uploads.Count),
+                string.Format(T("◆ Clipboard ({0})", "◆ Canlı Pano ({0})", "◆ 剪贴板互传 ({0})"), notes.Count),
+                string.Format(T("✦ LocalSend & BT ({0})", "✦ LocalSend & BT ({0})", "✦ LocalSend 与蓝牙 ({0})"), lsPeers.Count)
             };
 
             int tx = area.X;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < tabTitles.Length; i++)
             {
-                int tw = MeasurePillWidth(g, tabTitles[i], _fBodyBold, S(28));
+                int tw = MeasurePillWidth(g, tabTitles[i], _fBodyBold, S(24));
                 Rectangle tr = new Rectangle(tx, area.Y, tw, tabH);
                 bool on = (_activeTab == i);
                 GdiDraw.FillRounded(g, tr, S(9), on ? _theme.Surface : (_hoverId == "tab_" + i ? _theme.Hover : _theme.SurfaceAlt));
                 GdiDraw.DrawRounded(g, tr, S(9), on ? _theme.Accent : _theme.Border, on ? 1.6f : 1f);
                 DrawCenteredText(g, tabTitles[i], _fBodyBold, on ? _theme.Accent : _theme.Muted, tr);
                 _hitMap["tab_" + i] = tr;
-                tx += tw + S(8);
+                tx += tw + S(7);
             }
 
             // Main Tab Card
@@ -982,8 +997,10 @@ namespace DropBeam
                 PaintShareTab(g, card, shared);
             else if (_activeTab == 1)
                 PaintReceivedTab(g, card, uploads, received);
-            else
+            else if (_activeTab == 2)
                 PaintClipboardTab(g, card, notes);
+            else
+                PaintLocalSendTab(g, card, lsPeers, shared.Count);
         }
 
         private void PaintShareTab(Graphics g, Rectangle card, List<SharedItem> shared)
@@ -1220,6 +1237,103 @@ namespace DropBeam
             g.Clip = oldClip;
         }
 
+        private void PaintLocalSendTab(Graphics g, Rectangle card, List<LocalSendPeer> peers, int sharedCount)
+        {
+            int p = S(14);
+            int y = card.Y + p;
+            int x = card.X + p;
+
+            string scanLbl = _localSend.IsScanningSubnet
+                ? T("↻ Scanning /24...", "↻ Ağ Taranıyor...", "↻ 正在扫描子网...")
+                : ("↻ " + T("Scan LocalSend", "LocalSend Tara", "扫描 LocalSend 设备"));
+            x += DrawAutoButton(g, x, y, scanLbl, "act_ls_scan", _theme.Accent, Color.FromArgb(6, 18, 28)) + S(8);
+            x += DrawAutoButton(g, x, y, "+ " + T("Direct IP / IPv6...", "IP / IPv6 Bağlan...", "输入 IP 跨网直连..."), "act_ls_manual", _theme.Good, Color.FromArgb(6, 22, 16)) + S(8);
+
+            // Bluetooth OBEX Quick Controls
+            x += DrawAutoButton(g, x, y, T("BT Send", "BT Gönder", "蓝牙发送"), "act_bt_send", _theme.SurfaceAlt, _btAvailable ? _theme.Text : _theme.Muted) + S(6);
+            x += DrawAutoButton(g, x, y, T("BT Receive", "BT Al", "蓝牙接收"), "act_bt_recv", _theme.SurfaceAlt, _btAvailable ? _theme.Text : _theme.Muted);
+
+            y += S(40);
+
+            // Protocol Status Strip
+            Rectangle infoBox = new Rectangle(card.X + p, y, card.Width - p * 2, S(46));
+            GdiDraw.FillRounded(g, infoBox, S(9), _theme.SurfaceAlt);
+            GdiDraw.DrawRounded(g, infoBox, S(9), _theme.Border, 1f);
+
+            string lsStat = _localSend.IsRunning
+                ? string.Format(T("● LocalSend v2.1 Active on Port {0} (HTTPS TLS + HTTP Dual-Mode) · Visible as \"{1}\"",
+                                  "● LocalSend v2.1 Aktif — Port {0} (HTTPS TLS + HTTP Çift Mod) · Ad: \"{1}\"",
+                                  "● LocalSend v2.1 已就绪 · 端口 {0} (自签名 TLS / HTTP 双模自适应) · 本机名称: \"{1}\""),
+                                _localSend.Port, _localSend.Alias)
+                : T("○ LocalSend listener paused", "○ LocalSend duraklatıldı", "○ LocalSend 监听已暂停");
+            DrawTrimmedText(g, lsStat, _fSmall, _localSend.IsRunning ? _theme.Good : _theme.Warn, new Rectangle(infoBox.X + S(12), infoBox.Y + S(5), infoBox.Width - S(24), S(18)));
+
+            string subHint = !string.IsNullOrEmpty(_localSend.StatusMessage)
+                ? ("⚡ " + _localSend.StatusMessage)
+                : T("UDP 224.0.0.167:53317 Multicast + /24 Subnet Scan · Supports Tailscale & Global IPv6 Direct IP · Bluetooth OBEX Fallback",
+                    "UDP 224.0.0.167:53317 Multicast + /24 Tarama · Tailscale & Genel IPv6 Doğrudan IP Desteği · Bluetooth OBEX Yedek Kanalı",
+                    "支持 UDP 224.0.0.167:53317 组播自动发现与 /24 防隔离扫描 · 支持输入公网 IPv6 / Tailscale IP 跨网直传 · 附带系统蓝牙 OBEX 通道");
+            DrawTrimmedText(g, subHint, _fSmall, !string.IsNullOrEmpty(_localSend.StatusMessage) ? _theme.Accent : _theme.Muted, new Rectangle(infoBox.X + S(12), infoBox.Y + S(24), infoBox.Width - S(24), S(18)));
+
+            y += S(56);
+
+            Rectangle listRect = new Rectangle(card.X + p, y, card.Width - p * 2, card.Bottom - p - y);
+            if (peers.Count == 0)
+            {
+                DrawCenteredText(g,
+                    T("Open LocalSend on any iPhone, Android, Mac, or Linux device — it will appear here automatically (or send directly to DropBeam!).",
+                      "iPhone, Android, Mac veya Linux cihazınızda LocalSend'i açın — otomatik burada görünür (veya doğrudan DropBeam'e gönderebilirsiniz!).",
+                      "在手机 / Mac / Linux 打开 LocalSend 即可在此自动浮现（对方也可直接在 LocalSend 列表点击本机免扫码发送文件与文本）！"),
+                    _fBody, _theme.Subtle, listRect);
+                _maxScroll = 0;
+                return;
+            }
+
+            int rowH = S(58);
+            int gap = S(8);
+            _maxScroll = Math.Max(0, peers.Count * (rowH + gap) - listRect.Height);
+            if (_scrollOffset > _maxScroll) _scrollOffset = _maxScroll;
+
+            Region oldClip = g.Clip;
+            g.SetClip(listRect);
+
+            for (int i = 0; i < peers.Count; i++)
+            {
+                int ry = listRect.Y + i * (rowH + gap) - _scrollOffset;
+                if (ry + rowH < listRect.Y || ry > listRect.Bottom) continue;
+
+                LocalSendPeer peer = peers[i];
+                Rectangle row = new Rectangle(listRect.X, ry, listRect.Width, rowH);
+                GdiDraw.FillRounded(g, row, S(9), _theme.SurfaceAlt);
+                GdiDraw.DrawRounded(g, row, S(9), _theme.Border, 1f);
+
+                bool isMob = string.Equals(peer.DeviceType, "mobile", StringComparison.OrdinalIgnoreCase);
+                Color bc = isMob ? _theme.Good : _theme.Accent;
+                Rectangle badge = new Rectangle(row.X + S(10), row.Y + S(16), S(66), S(26));
+                GdiDraw.FillRounded(g, badge, S(6), Color.FromArgb(35, bc));
+                DrawCenteredText(g, isMob ? "MOBILE" : "DESKTOP", _fSmall, bc, badge);
+
+                int txtBtnW = S(82);
+                Rectangle txtBtn = new Rectangle(row.Right - S(12) - txtBtnW, row.Y + S(15), txtBtnW, S(28));
+                DrawButton(g, txtBtn, T("Send Text", "Metin At", "发文本"), "ls_txt_" + i, false, _theme.Surface, _theme.Text);
+
+                string sendFilesLbl = string.Format(T("Send Files ({0})", "Dosya Gönder ({0})", "发送分享文件 ({0})"), sharedCount);
+                int sfW = MeasurePillWidth(g, sendFilesLbl, _fBodyBold, S(20));
+                Rectangle sfBtn = new Rectangle(txtBtn.Left - S(8) - sfW, row.Y + S(15), sfW, S(28));
+                DrawButton(g, sfBtn, sendFilesLbl, "ls_send_" + i, true, _theme.Accent, Color.FromArgb(6, 18, 28));
+
+                int leftX = badge.Right + S(12);
+                DrawTrimmedText(g, peer.Alias, _fBodyBold, _theme.Text, new Rectangle(leftX, row.Y + S(9), sfBtn.Left - leftX - S(10), S(20)));
+                string meta = string.Format("{0}:{1} · {2} v{3} · {4}",
+                    DropBeamServer.FormatHostForUrl(peer.Ip), peer.Port, (peer.Protocol ?? "https").ToUpperInvariant(),
+                    string.IsNullOrEmpty(peer.Version) ? "2.1" : peer.Version,
+                    string.IsNullOrEmpty(peer.DeviceModel) ? "LocalSend Peer" : peer.DeviceModel);
+                DrawTrimmedText(g, meta, _fSmall, _theme.Muted, new Rectangle(leftX, row.Y + S(31), sfBtn.Left - leftX - S(10), S(18)));
+            }
+
+            g.Clip = oldClip;
+        }
+
         // ── Drawing Primitives ──
 
         private int DrawAutoButton(Graphics g, int x, int y, string text, string id, Color bg, Color fg, int fixedWidth = 0)
@@ -1387,8 +1501,16 @@ namespace DropBeam
             }
             if (hit == "btn_toggle_srv")
             {
-                if (_server.IsRunning) _server.Stop();
-                else _server.Start(DropBeamServer.DefaultPreferredPort);
+                if (_server.IsRunning)
+                {
+                    _server.Stop();
+                    _localSend.Stop();
+                }
+                else
+                {
+                    _server.Start(DropBeamServer.DefaultPreferredPort);
+                    _localSend.Start(LocalSendEngine.DefaultPort);
+                }
                 RebuildQrIfNeeded();
                 Invalidate();
                 return;
@@ -1569,6 +1691,68 @@ namespace DropBeam
                     }
                 }
             }
+
+            // Tab 3 (LocalSend & Bluetooth) actions
+            if (hit == "act_ls_scan")
+            {
+                _localSend.TriggerDiscoveryScanAsync(CurrentSelectedIp());
+                ShowToast(T("Multicast + /24 LocalSend scan started...", "LocalSend ağ taraması başlatıldı...", "已发起组播与局域网子网扫描..."), _theme.Accent);
+                return;
+            }
+            if (hit == "act_ls_manual")
+            {
+                PromptManualLocalSendPeer();
+                return;
+            }
+            if (hit == "act_bt_send")
+            {
+                if (!SystemHelper.LaunchWindowsBluetoothObex(false))
+                    ShowToast(T("Bluetooth OBEX wizard unavailable", "Bluetooth sihirbazı açılamadı", "无法启动系统蓝牙向导"), _theme.Danger);
+                return;
+            }
+            if (hit == "act_bt_recv")
+            {
+                if (!SystemHelper.LaunchWindowsBluetoothObex(true))
+                    ShowToast(T("Bluetooth OBEX wizard unavailable", "Bluetooth sihirbazı açılamadı", "无法启动系统蓝牙向导"), _theme.Danger);
+                return;
+            }
+            if (hit.StartsWith("ls_send_"))
+            {
+                int idx = int.Parse(hit.Substring("ls_send_".Length));
+                List<LocalSendPeer> peers = _localSend.GetPeersSnapshot();
+                if (idx >= 0 && idx < peers.Count)
+                {
+                    List<SharedItem> shared = _server.GetSharedSnapshot();
+                    if (shared.Count == 0)
+                    {
+                        ShowToast(T("Add files in 'Share' tab first!", "Önce 'Gönder' sekmesine dosya ekleyin!", "请先在「分享到手机」标签页拖入要发送的文件！"), _theme.Warn);
+                        return;
+                    }
+                    LocalSendPeer target = peers[idx];
+                    ShowToast(T("Beaming to ", "Gönderiliyor: ", "正在通过 LocalSend 协议发送至 ") + target.Alias + "...", _theme.Accent);
+                    _localSend.SendSharedItemsToPeerAsync(target, shared, delegate(bool ok, string msg)
+                    {
+                        try
+                        {
+                            BeginInvoke((MethodInvoker)delegate
+                            {
+                                ShowToast(ok
+                                    ? (T("Sent to ", "Gönderildi: ", "已成功发送至 ") + target.Alias + "!")
+                                    : ("LocalSend: " + msg), ok ? _theme.Good : _theme.Danger);
+                            });
+                        }
+                        catch { }
+                    });
+                }
+                return;
+            }
+            if (hit.StartsWith("ls_txt_"))
+            {
+                int idx = int.Parse(hit.Substring("ls_txt_".Length));
+                List<LocalSendPeer> peers = _localSend.GetPeersSnapshot();
+                if (idx >= 0 && idx < peers.Count)
+                    PromptAndSendLocalSendText(peers[idx]);
+            }
         }
 
         private void ShowAdapterMenu()
@@ -1672,6 +1856,144 @@ namespace DropBeam
             }
         }
 
+        private void PromptManualLocalSendPeer()
+        {
+            using (Form dlg = new Form())
+            {
+                dlg.Text = T("Connect to LocalSend IP / Public IPv6 / Tailscale", "LocalSend IP / IPv6 / Tailscale Bağlantısı", "输入对方 IP / 公网 IPv6 / Tailscale 地址直连");
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.MaximizeBox = false;
+                dlg.MinimizeBox = false;
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.ClientSize = new Size(S(430), S(140));
+                dlg.BackColor = _theme.Surface;
+                dlg.ForeColor = _theme.Text;
+
+                Label lbl = new Label();
+                lbl.Text = T("Target IP or [IPv6] (default port 53317):", "Hedef IP veya [IPv6] (varsayılan port 53317):", "对方局域网 IP、Tailscale IP 或公网 IPv6（默认端口 53317）：");
+                lbl.Font = _fSmall;
+                lbl.ForeColor = _theme.Muted;
+                lbl.SetBounds(S(14), S(14), S(400), S(20));
+
+                TextBox tb = new TextBox();
+                tb.Font = _fMono;
+                tb.BackColor = _theme.SurfaceAlt;
+                tb.ForeColor = _theme.Text;
+                tb.Text = "192.168.";
+                tb.SetBounds(S(14), S(40), S(400), S(28));
+
+                Button btnOk = new Button();
+                btnOk.Text = T("Probe & Add", "Bağlan & Ekle", "探测并添加");
+                btnOk.DialogResult = DialogResult.OK;
+                btnOk.FlatStyle = FlatStyle.Flat;
+                btnOk.BackColor = _theme.Accent;
+                btnOk.ForeColor = Color.FromArgb(6, 18, 28);
+                btnOk.Font = _fBodyBold;
+                btnOk.SetBounds(S(294), S(86), S(120), S(34));
+
+                dlg.Controls.Add(lbl);
+                dlg.Controls.Add(tb);
+                dlg.Controls.Add(btnOk);
+
+                if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(tb.Text))
+                {
+                    string raw = tb.Text.Trim();
+                    string host = raw;
+                    int port = LocalSendEngine.DefaultPort;
+                    if (raw.StartsWith("["))
+                    {
+                        int rb = raw.IndexOf(']');
+                        if (rb > 1)
+                        {
+                            host = raw.Substring(1, rb - 1);
+                            if (rb + 2 < raw.Length && raw[rb + 1] == ':')
+                                int.TryParse(raw.Substring(rb + 2), out port);
+                        }
+                    }
+                    else
+                    {
+                        int firstColon = raw.IndexOf(':');
+                        int lastColon = raw.LastIndexOf(':');
+                        if (firstColon > 0 && firstColon == lastColon)
+                        {
+                            host = raw.Substring(0, firstColon);
+                            int.TryParse(raw.Substring(firstColon + 1), out port);
+                        }
+                    }
+
+                    ShowToast(T("Probing LocalSend peer ", "LocalSend cihazı aranıyor: ", "正在探测 LocalSend 节点 ") + host + "...", _theme.Accent);
+                    ThreadPool.QueueUserWorkItem(delegate
+                    {
+                        bool found = _localSend.ProbeManualPeer(host, port);
+                        try
+                        {
+                            BeginInvoke((MethodInvoker)delegate
+                            {
+                                ShowToast(found
+                                    ? T("LocalSend device connected!", "LocalSend cihazı eklendi!", "已成功发现并添加该 LocalSend 设备！")
+                                    : T("No LocalSend response on that IP/port", "Bu IP/portta LocalSend yanıtı yok", "未在该地址探测到在线的 LocalSend 服务"),
+                                    found ? _theme.Good : _theme.Danger);
+                                Invalidate();
+                            });
+                        }
+                        catch { }
+                    });
+                }
+            }
+        }
+
+        private void PromptAndSendLocalSendText(LocalSendPeer peer)
+        {
+            using (Form dlg = new Form())
+            {
+                dlg.Text = T("Send Text via LocalSend to ", "LocalSend ile Metin Gönder: ", "通过 LocalSend 发送文本至 ") + peer.Alias;
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.MaximizeBox = false;
+                dlg.MinimizeBox = false;
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.ClientSize = new Size(S(460), S(210));
+                dlg.BackColor = _theme.Surface;
+                dlg.ForeColor = _theme.Text;
+
+                TextBox tb = new TextBox();
+                tb.Multiline = true;
+                tb.ScrollBars = ScrollBars.Vertical;
+                tb.Font = _fBody;
+                tb.BackColor = _theme.SurfaceAlt;
+                tb.ForeColor = _theme.Text;
+                try { if (Clipboard.ContainsText()) tb.Text = Clipboard.GetText(); } catch { }
+                tb.SetBounds(S(14), S(14), S(432), S(136));
+
+                Button btnOk = new Button();
+                btnOk.Text = T("Send Now", "Şimdi Gönder", "立即发送");
+                btnOk.DialogResult = DialogResult.OK;
+                btnOk.FlatStyle = FlatStyle.Flat;
+                btnOk.BackColor = _theme.Good;
+                btnOk.ForeColor = Color.FromArgb(6, 22, 16);
+                btnOk.Font = _fBodyBold;
+                btnOk.SetBounds(S(326), S(162), S(120), S(34));
+
+                dlg.Controls.Add(tb);
+                dlg.Controls.Add(btnOk);
+
+                if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(tb.Text))
+                {
+                    string txt = tb.Text;
+                    _localSend.SendTextToPeerAsync(peer, txt, delegate(bool ok, string msg)
+                    {
+                        try
+                        {
+                            BeginInvoke((MethodInvoker)delegate
+                            {
+                                ShowToast(ok ? T("Sent via LocalSend!", "LocalSend ile gönderildi!", "已通过 LocalSend 送达对方设备！") : ("Error: " + msg), ok ? _theme.Good : _theme.Danger);
+                            });
+                        }
+                        catch { }
+                    });
+                }
+            }
+        }
+
         // ── Settings & Clean Shutdown ──
 
         private void LoadSettings(ref string lang, ref string theme, ref string recvDir, ref bool pinLock, ref bool autoCopy, ref bool askApproval)
@@ -1733,6 +2055,7 @@ namespace DropBeam
             if (_adapterMenu != null) { _adapterMenu.Dispose(); _adapterMenu = null; }
             if (_qrBitmap != null) { _qrBitmap.Dispose(); _qrBitmap = null; }
 
+            _localSend.Dispose();
             _server.Dispose();
             DisposeFonts();
 

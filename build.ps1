@@ -102,6 +102,7 @@ Write-Host "Compiling DropBeam.exe..."
     /reference:System.Core.dll `
     /reference:System.Drawing.dll `
     /reference:System.IO.Compression.dll `
+    /reference:System.Web.Extensions.dll `
     /reference:System.Windows.Forms.dll `
     /out:"$scriptDir\DropBeam.exe" `
     "$scriptDir\Loc.cs" `
@@ -109,6 +110,7 @@ Write-Host "Compiling DropBeam.exe..."
     "$scriptDir\NetworkDiscovery.cs" `
     "$scriptDir\MobileWebUi.cs" `
     "$scriptDir\DropBeamServer.cs" `
+    "$scriptDir\LocalSendEngine.cs" `
     "$scriptDir\Program.cs"
 
 if ($LASTEXITCODE -ne 0) { throw "Compilation failed (ExitCode=$LASTEXITCODE)" }

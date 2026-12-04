@@ -15,6 +15,7 @@ namespace DropBeam
         PhysicalWifi,
         MobileHotspot,
         PhysicalEthernet,
+        PublicIpv6,
         TailscaleOrVpn,
         VirtualOrTunnel
     }
@@ -41,6 +42,9 @@ namespace DropBeam
                     break;
                 case AdapterKind.PhysicalEthernet:
                     tag = Loc.T(lang, "Ethernet", "Ethernet", "有线局域网");
+                    break;
+                case AdapterKind.PublicIpv6:
+                    tag = Loc.T(lang, "Public IPv6 · Cross-Net", "Genel IPv6 · Ağlar Arası", "公网 IPv6 · 跨网直连");
                     break;
                 case AdapterKind.TailscaleOrVpn:
                     tag = Loc.T(lang, "Tailscale / Mesh", "Tailscale / Mesh", "异地组网 / VPN");
@@ -102,17 +106,52 @@ namespace DropBeam
 
                     foreach (UnicastIPAddressInformation uni in props.UnicastAddresses)
                     {
-                        if (uni.Address == null || uni.Address.AddressFamily != AddressFamily.InterNetwork)
-                            continue;
+                        if (uni.Address == null) continue;
 
-                        byte[] b = uni.Address.GetAddressBytes();
-                        if (b[0] == 127) continue; // Loopback
-                        if (b[0] == 169 && b[1] == 254) continue; // APIPA
-                        if (b[0] == 0) continue;
+                        if (uni.Address.AddressFamily == AddressFamily.InterNetwork)
+                        {
+                            byte[] b = uni.Address.GetAddressBytes();
+                            if (b[0] == 127) continue; // Loopback
+                            if (b[0] == 169 && b[1] == 254) continue; // APIPA
+                            if (b[0] == 0) continue;
 
-                        LanCandidate cand = ClassifyCandidate(nic.Name ?? "", nic.Description ?? "", nic.NetworkInterfaceType, uni.Address.ToString(), b, hasGw);
-                        if (cand != null)
-                            all.Add(cand);
+                            LanCandidate cand = ClassifyCandidate(nic.Name ?? "", nic.Description ?? "", nic.NetworkInterfaceType, uni.Address.ToString(), b, hasGw);
+                            if (cand != null)
+                                all.Add(cand);
+                        }
+                        else if (uni.Address.AddressFamily == AddressFamily.InterNetworkV6)
+                        {
+                            byte[] b6 = uni.Address.GetAddressBytes();
+                            // Global Unicast 2000::/3 only; skip Teredo (2001:0000::/32) and 6to4 (2002::/16)
+                            if ((b6[0] & 0xE0) != 0x20) continue;
+                            if (b6[0] == 0x20 && b6[1] == 0x01 && b6[2] == 0x00 && b6[3] == 0x00) continue;
+                            if (b6[0] == 0x20 && b6[1] == 0x02) continue;
+
+                            string combined = ((nic.Name ?? "") + " " + (nic.Description ?? "")).ToLowerInvariant();
+                            bool isVirt = false;
+                            for (int k = 0; k < VirtualKeywords.Length; k++)
+                            {
+                                if (combined.Contains(VirtualKeywords[k])) { isVirt = true; break; }
+                            }
+                            if (isVirt) continue;
+
+                            bool preferred = true;
+                            try { preferred = (uni.DuplicateAddressDetectionState == DuplicateAddressDetectionState.Preferred); } catch { }
+
+                            string cleanV6 = uni.Address.ToString();
+                            int pct = cleanV6.IndexOf('%');
+                            if (pct > 0) cleanV6 = cleanV6.Substring(0, pct);
+
+                            all.Add(new LanCandidate
+                            {
+                                InterfaceName = nic.Name ?? "IPv6",
+                                Description = nic.Description ?? "",
+                                IpAddress = cleanV6,
+                                Kind = AdapterKind.PublicIpv6,
+                                Score = preferred ? 66 : 58,
+                                HasGateway = hasGw
+                            });
+                        }
                     }
                 }
             }
@@ -327,9 +366,11 @@ namespace DropBeam
                 string args;
                 if (enable)
                 {
-                    // Delete stale rule first, then add clean isolated inbound TCP rule scoped to LocalSubnet + private/public LAN
+                    // Allow DropBeam.exe inbound TCP (QR + LocalSend 53317) and UDP (LocalSend Multicast 53317), 100% removable by rule name
                     args = string.Format(
-                        "/c netsh advfirewall firewall delete rule name=\"{0}\" >nul 2>&1 & netsh advfirewall firewall add rule name=\"{0}\" dir=in action=allow program=\"{1}\" protocol=TCP localport={2} profile=private,public",
+                        "/c netsh advfirewall firewall delete rule name=\"{0}\" >nul 2>&1 & " +
+                        "netsh advfirewall firewall add rule name=\"{0}\" dir=in action=allow program=\"{1}\" protocol=TCP localport={2},53317 profile=private,public & " +
+                        "netsh advfirewall firewall add rule name=\"{0}\" dir=in action=allow program=\"{1}\" protocol=UDP localport=53317 profile=private,public",
                         FirewallRuleName, exePath, port);
                 }
                 else
@@ -353,6 +394,57 @@ namespace DropBeam
                     p.WaitForExit(12000);
                     return p.ExitCode == 0;
                 }
+            }
+            catch { return false; }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct BLUETOOTH_FIND_RADIO_PARAMS
+        {
+            public int dwSize;
+        }
+
+        [DllImport("BluetoothAPIs.dll", SetLastError = true)]
+        private static extern IntPtr BluetoothFindFirstRadio(ref BLUETOOTH_FIND_RADIO_PARAMS pbtfrp, out IntPtr phRadio);
+
+        [DllImport("BluetoothAPIs.dll", SetLastError = true)]
+        private static extern bool BluetoothFindRadioClose(IntPtr hFind);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr hObject);
+
+        public static bool IsBluetoothRadioAvailable()
+        {
+            try
+            {
+                BLUETOOTH_FIND_RADIO_PARAMS p = new BLUETOOTH_FIND_RADIO_PARAMS();
+                p.dwSize = Marshal.SizeOf(typeof(BLUETOOTH_FIND_RADIO_PARAMS));
+                IntPtr hRadio;
+                IntPtr hFind = BluetoothFindFirstRadio(ref p, out hRadio);
+                if (hFind != IntPtr.Zero)
+                {
+                    if (hRadio != IntPtr.Zero) CloseHandle(hRadio);
+                    BluetoothFindRadioClose(hFind);
+                    return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        public static bool LaunchWindowsBluetoothObex(bool receiveMode)
+        {
+            try
+            {
+                string fsquirt = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "fsquirt.exe");
+                if (!File.Exists(fsquirt)) fsquirt = "fsquirt.exe";
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = fsquirt,
+                    Arguments = receiveMode ? "-receive" : "-send",
+                    UseShellExecute = true
+                });
+                return true;
             }
             catch { return false; }
         }

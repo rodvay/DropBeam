@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner-zh.png" alt="DropBeam v1.0.0 — 手机免装 App！230 KB 扫码局域网空投 · 超大文件断点续传 · 实时剪贴板互传" width="100%"/>
+  <img src="assets/banner-zh.png" alt="DropBeam v1.1.0 — 手机免装扫码 + 原生兼容 LocalSend v2.1 + 公网 IPv6 双栈跨网直连 · 仅 275 KB" width="100%"/>
 </p>
 
 <p align="center">
@@ -7,9 +7,9 @@
 </p>
 
 <p align="center">
-  <img src="assets/badges/platform-zh.svg" alt="Win 10/11 + 手机免装扫码">
-  <img src="assets/badges/size-zh.svg" alt="232 KB 原生单文件">
-  <a href="https://github.com/rodvay/DropBeam/releases/latest"><img src="assets/badges/release-zh.svg" alt="v1.0.0"></a>
+  <img src="assets/badges/platform-zh.svg" alt="相机免装扫码 + LocalSend v2.1">
+  <img src="assets/badges/size-zh.svg" alt="274.5 KB 原生零依赖">
+  <a href="https://github.com/rodvay/DropBeam/releases/latest"><img src="assets/badges/release-zh.svg" alt="v1.1.0"></a>
   <img src="assets/badges/deps-zh.svg" alt="零云端 · 零依赖">
   <a href="LICENSE"><img src="assets/badges/license-zh.svg" alt="MIT 协议"></a>
   <a href="https://linux.do"><img src="assets/badges/linuxdo-zh.svg" alt="LINUX DO 社区"></a>
@@ -17,9 +17,12 @@
 
 ---
 
-**DropBeam** 是一款仅 **232 KB**、单文件免安装、零外部依赖的 Windows 10/11 **扫码局域网空投与双向实时剪贴板桥** —— **手机端（iPhone / Android / iPad / Mac / Linux）无需安装任何 App**，直接用系统相机扫一下屏幕二维码，即可跑满本地 Wi-Fi 带宽（`80–150+ MB/s`）双向无损互传 **4K 原片视频、实况/RAW 原图、整个文件夹、2FA 验证码、长链接与电脑屏幕截图**！
+**DropBeam v1.1.0** 是一款仅 **274.5 KB**、单文件免安装、零外部依赖的 Windows 10/11 **双模空投与双向实时剪贴板神器** —— 同时融合了 **「手机零安装相机扫码秒传」** 与 **「原生双向兼容 `LocalSend v2.1` 协议」**，并支持 **公网 IPv6 (`2000::/3`) 双栈跨网直连** 与 **系统蓝牙 OBEX 应急互传**！
 
-## 电脑端 ↔ 手机端实拍预览
+- **临时设备没装任何 App？** 直接用手机系统相机扫一下屏幕二维码，即可跑满 Wi-Fi 带宽（`80–150+ MB/s`）互传 **4K 原片、实况原图、整个文件夹、2FA 验证码与电脑截图**。
+- **主力设备装了 `LocalSend`（iOS / Android / macOS / Linux）？** 无需扫码！切换到 **「✦ LocalSend 与蓝牙」** 标签页，自动发现局域网内所有 LocalSend 设备，一键双向互传多文件与剪贴板文本！
+
+## 电脑端 ↔ 手机端 & LocalSend 实拍预览
 
 <p align="center">
   <img src="assets/screenshot-hero-zh.png" alt="DropBeam 电脑端与手机浏览器双向实拍" width="100%"/>
@@ -28,48 +31,55 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/screenshot-share-zh.png" alt="分享到手机" width="100%"/><br/>
-      <sub><b>分享到手机</b> — 大文件直传、文件夹流式 ZIP 与 Ctrl+V 截图空投</sub>
+      <img src="assets/screenshot-localsend-zh.png" alt="LocalSend v2.1 与蓝牙雷达" width="100%"/><br/>
+      <sub><b>原生兼容 LocalSend v2.1 与蓝牙</b> — TLS/HTTP 自适应、组播发现与 IPv6 跨网直连</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/screenshot-received-zh.png" alt="已接收文件" width="100%"/><br/>
-      <sub><b>已接收文件</b> — 8 MB 零内存分片断点续传与 SHA-256 完整性校验</sub>
+      <img src="assets/screenshot-share-zh.png" alt="分享到手机" width="100%"/><br/>
+      <sub><b>分享到手机</b> — 大文件直传、文件夹流式 ZIP 与 Ctrl+V 截图空投</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/screenshot-clipboard-zh.png" alt="实时剪贴板互传" width="100%"/><br/>
-      <sub><b>实时剪贴板互传</b> — 手机验证码一键直达电脑剪贴板 / 链接一键打开</sub>
+      <img src="assets/screenshot-received-zh.png" alt="已接收文件" width="100%"/><br/>
+      <sub><b>已接收文件</b> — 8 MB 零内存分片断点续传与 SHA-256 完整性校验</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/screenshot-share-tr-light.png" alt="清爽浅色主题" width="100%"/><br/>
-      <sub><b>三套护眼主题</b> — 原生暗色 / 清爽浅色 / 深蓝 + Per-Monitor V2 高分屏</sub>
+      <img src="assets/screenshot-clipboard-zh.png" alt="实时剪贴板互传" width="100%"/><br/>
+      <sub><b>实时剪贴板互传</b> — 手机验证码一键直达电脑剪贴板 / 链接一键打开</sub>
     </td>
   </tr>
 </table>
 
+<p align="center">
+  <img src="assets/screenshot-share-tr-light.png" alt="清爽浅色主题" width="88%"/><br/>
+  <sub><b>三套护眼主题</b> — 原生暗色 / 清爽浅色 / 深蓝 + Per-Monitor V2 高分屏</sub>
+</p>
+
 ---
 
-## 核心工程亮点（深度解决网页局域网传输痛点）
+## 核心工程亮点（v1.1.0 听劝重磅升级）
 
-1. **手机零安装扫码秒连 + 智能过滤 Clash TUN / WSL 虚拟网卡：**
-   - 摒弃需要管理员 `URLACL` 权限的 `HttpListener`，纯 C# 从零实现异步 `TcpListener` HTTP/1.1 流式服务器与标准 **ISO/IEC 18004 二维码引擎**（无需管理员权限，无任何外部 DLL 或联网二维码接口）。
-   - 内置 **物理网卡智能评分算法**：自动识别并剔除 **Clash / Mihomo / Sing-box (`198.18.0.0/15`)**、`WSL2 (vEthernet)`、`Hyper-V`、`Docker`、`VMware`、`VirtualBox` 等虚拟网卡，绝不生成连不上的假二维码；优先匹配物理 Wi-Fi 与 **Windows 电脑移动热点 (`192.168.137.1`)**（无路由器环境下开电脑热点同样满速互传），同时支持手动切换 **Tailscale / ZeroTier** 异地组网网卡！
-2. **专治 iOS Safari 大文件内存崩溃：`8 MB` `File.slice()` 分片断点续传 + 文件夹流式 ZIP：**
-   - 普通网页上传几个 GB 的 4K 视频极易触发手机浏览器内存溢出 (`OOM`) 或网络抖动重头再来。DropBeam 采用 **`8 MB` 分片流式直写**（传 20 GB 视频手机与电脑内存占用均 `< 16 MB`），Wi-Fi 瞬断后 **自动从精确字节偏移处无感续传**，并集成移动端防息屏锁 (`Screen Wake Lock`) 与电脑端防休眠守护 (`SetThreadExecutionState`)。
-   - 电脑端直接拖入 **整个文件夹**（或手机点击 **「一键打包下载 (ZIP)」**），零临时磁盘占用实时流式生成 ZIP，完整支持 **HTTP `206 Range` 断点下载/视频流播** 与 **RFC 5987 中文/多语言文件名无乱码**。
-3. **双向实时剪贴板 + `Win+Shift+S` 截图一键投送：**
-   - 手机粘贴短信 2FA 验证码、登录链接或代码片段，点击发送即可 **自动写入 Windows 剪贴板**。
-   - 电脑端按下 `Ctrl+V`：若是文本/链接即刻同步至手机（完美兼容非 HTTPS 局域网 IP 下的一键复制！）；若是刚用 `Win+Shift+S` 截好的画面，自动无损转为高清 PNG 挂入分享列表供手机秒存！
-4. **公司 / 校园公共 Wi-Fi 安全防护 + 一键可逆防火墙：**
-   - 每次启动生成 **128-bit 加密随机二维码令牌** 与 **4 位 PIN 码**（连续输错 5 次自动触发 `HTTP 429` 防爆破锁定），支持 **一键换新码踢出旧连接** 与 **「接收前弹窗确认」** 模式；严格过滤路径穿越 (`..`) 与保留设备名，并提供一键放行 / 无残留移除 Windows 局域网防火墙按钮，**关闭窗口即彻底停止监听，零后台残留**。
+1. **原生完整双向兼容 `LocalSend v2.1` 协议（总程序仍仅 `274.5 KB`！）：**
+   - 启动时纯内存动态生成 **RSA-2048 SHA-256 自签名 X.509 证书**，在标准端口 `53317` 首字节智能嗅探（`PrependByteStream`），**同端口无缝兼容 HTTPS (TLS) 与明文 HTTP**。
+   - 同时支持 **`UDP 224.0.0.167:53317` 多播自动发现** 与 **`/24` 子网并发探测兜底**（彻底解决部分路由器/校园网屏蔽组播导致搜不到设备的痛点）。
+   - 完整实现 `/api/localsend/v2/{info,register,prepare-upload,upload,cancel}` 双向收发，兼容 Flutter 客户端 `Transfer-Encoding: chunked` 流式传输、SHA-256 指纹校验以及 `text/plain` 文本免文件直达剪贴板（`204 No Content`）。
+2. **真双栈 `IPv4 + 公网 IPv6 (2000::/3)` 无中介跨网直连 + 虚拟网卡过滤：**
+   - 底层升级为 `IPv6Any DualMode` 双栈套接字，自动识别本机 **全球单播公网 IPv6 (`2000::/3`)** 与 **Tailscale / ZeroTier** 节点 —— 手机 5G 流量与电脑宽带只要有公网 IPv6，**无需任何第三方信令服务器（零隐私泄露、无 WebRTC 浏览器内存上限）** 即可扫码或输入 IP 跨网满速点对点直连！
+   - 智能剔除 **Clash / Mihomo / Sing-box (`198.18.0.0/15`)**、`WSL2`、`Hyper-V`、`Docker`、`VMware` 等假网卡，优先选中物理 Wi-Fi 与 **Windows 移动热点 (`192.168.137.1`)**。
+3. **专治 iOS Safari 大文件崩溃：`8 MB` `File.slice()` 分片断点续传 + 文件夹流式 ZIP：**
+   - 采用 **`8 MB` 分片流式直写**（传 20 GB 4K 原片视频内存占用 `< 16 MB`），Wi-Fi 波动自动从精确字节偏移处续传；电脑端拖入 **整个文件夹** 零临时磁盘空间实时流式生成 ZIP，支持 `HTTP 206 Range` 断点下载。
+4. **双向实时剪贴板、`Win+Shift+S` 截图投送 + 系统蓝牙 OBEX 应急通道：**
+   - 手机验证码一键直达电脑剪贴板，电脑按 `Ctrl+V` 秒推文本或将刚截好的屏幕截图无损转为 PNG 投送手机；内置 Windows 原生蓝牙射频检测（`BluetoothAPIs.dll`）与一键蓝牙 OBEX 收发，在完全无网环境下也能应急传小文件。
+5. **公共 Wi-Fi 防护 + 一键可逆双端口防火墙：**
+   - 每次启动生成 **128-bit 随机二维码令牌** + **4 位 PIN 防爆破**（`HTTP 429`），支持一键换新码踢出旧会话与「接收前弹窗确认」；内置一键放行 / 无残留移除防火墙规则（自动覆盖扫码端口与 LocalSend `53317` TCP/UDP 端口），关闭窗口即彻底退出。
 
 ---
 
 ## 下载与 2 秒本地自编译
 
-- **直接下载单文件便携版 (`v1.0.0`，仅 `232 KB`)：** [**前往 Releases 下载 DropBeam.exe**](https://github.com/rodvay/DropBeam/releases/latest)
-  - `SHA-256`：`E404C93D40923E649AFC5A4BCD6CB4210A12982B164782AD5828EA51D339ABA5`
+- **直接下载单文件便携版 (`v1.1.0`，仅 `274.5 KB`)：** [**前往 Releases 下载 DropBeam.exe**](https://github.com/rodvay/DropBeam/releases/latest)
+  - `SHA-256`：`3C009CDE579E5A613B011F7DF56FCD146A20A1477A9EDF62B766A68475A69D33`
 - **模块化工具箱一键安装：** 支持通过 [**ZeroBox**](https://github.com/rodvay/ZeroBox) 按需安装、SHA-256 校验更新与统一托盘启动。
 - **零 SDK 源码自编译**（仅使用 Windows 10/11 自带 `.NET Framework 4.x` 编译器 `csc.exe`，无需安装 Visual Studio）：
   ```bat
@@ -82,5 +92,5 @@
 
 ## 社区与开源协议
 
-- 感谢 **[LINUX DO](https://linux.do)** 社区的开源分享氛围与各位佬友的支持与建议！
+- 感谢 **[LINUX DO](https://linux.do)** 社区的开源分享氛围，特别鸣谢 `@kzhsw` 佬友提出的协议互通与跨网直连宝贵建议！
 - 基于 **[MIT License](LICENSE)** 完整开源 © 2026 [rodvay](https://github.com/rodvay)
